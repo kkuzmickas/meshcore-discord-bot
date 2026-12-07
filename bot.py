@@ -12,14 +12,6 @@ MESHCORE_PORT = int(os.getenv("MESHCORE_PORT", "5000"))
 MESHCORE_CHANNEL_IDX = int(os.getenv("MESHCORE_CHANNEL_IDX", "0"))
 
 
-def truncate_utf8(text: str, max_bytes: int = 150) -> str:
-    """Apkarpo tekstą pagal baitų skaičių, kad nenukirstų lietuviškų raidžių per pusę."""
-    encoded = text.encode("utf-8")
-    if len(encoded) <= max_bytes:
-        return text
-    return encoded[:max_bytes].decode("utf-8", errors="ignore")
-
-
 class MeshBridgeBot(commands.Bot):
     def __init__(self):
         intents = discord.Intents.default()
@@ -69,24 +61,6 @@ class MeshBridgeBot(commands.Bot):
         channel = self.get_channel(DISCORD_CHANNEL_ID)
         if channel:
             await channel.send(f"📡 **LoRa:** {text}")
-
-    async def on_message(self, message: discord.Message):
-        if message.author.bot:
-            return
-
-        # Komandas (!bat ir pan.) apdorojame pirmiausia ir nesiunčiame į LoRa eterį
-        if message.content.startswith(self.command_prefix):
-            await self.process_commands(message)
-            return
-
-        if message.channel.id == DISCORD_CHANNEL_ID and self.mc:
-            raw_msg = f"[{message.author.display_name}]: {message.content}"
-            safe_msg = truncate_utf8(raw_msg, max_bytes=150)
-            try:
-                await self.mc.commands.send_chan_msg(MESHCORE_CHANNEL_IDX, safe_msg)
-            except Exception as e:
-                await message.add_reaction("⚠️")
-                print(f"Klaida siunčiant į LoRa: {e}")
 
     async def close(self):
         if self.mc:
